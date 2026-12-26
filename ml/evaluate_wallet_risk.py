@@ -5,7 +5,7 @@
 Train: features before 2021-06-01, label "liquidated in June". Test: features before 2021-07-01, label "liquidated
 from July on" (the model never sees July or later). Writes docs/wallet_risk_eval.md, the serving model
 app/risk/model.json and the per-wallet table db/wallets.csv loaded into Postgres.
-The dataset (3,497 wallets, 100k transactions, a third-party Google Drive file) is not committed.
+The dataset (3,497 wallets, 100k transactions, a third-party Google Drive file, linked in the README) is not committed.
 """
 from __future__ import annotations
 
@@ -36,8 +36,8 @@ def transform(f: pd.DataFrame) -> np.ndarray:
     return x.to_numpy(dtype=float)
 
 
-def walletguard_like(f: pd.DataFrame) -> pd.Series:
-    """WalletGuard's formula without its interest term (the dataset has no interest paid per wallet):
+def utilisation_score(f: pd.DataFrame) -> pd.Series:
+    """Hand-weighted score without an interest term (the dataset has no interest paid per wallet):
     0.3 x normalised borrow + 0.4 x normalised utilisation (borrow / deposit), renormalised to 0-1000."""
     mm = lambda s: (s - s.min()) / (s.max() - s.min())
     return 1000 * (0.3 * mm(f["borrow_usd"]) + 0.4 * mm(f["borrow_to_deposit"])) / 0.7
@@ -74,8 +74,8 @@ def main(path: str) -> None:
     scores = {
         "random (base rate)": np.random.default_rng(0).random(len(f2)),
         "any prior liquidation": f2["prior_liquidations"].to_numpy() + 1e-3 * np.random.default_rng(1).random(len(f2)),
-        "ChainScore heuristic (USD)": -heuristic_score(f2).to_numpy(),
-        "WalletGuard-style (no interest)": walletguard_like(f2).to_numpy(),
+        "activity-based heuristic (USD)": -heuristic_score(f2).to_numpy(),
+        "utilisation-based heuristic (no interest)": utilisation_score(f2).to_numpy(),
     }
     for name, m in models.items():
         m.fit(x1, y1)
@@ -94,8 +94,7 @@ def main(path: str) -> None:
         lines.append(f"| {name} | {roc_auc_score(y2, s):.2f} ({lo:.2f} to {hi:.2f}) | {average_precision_score(y2, s):.3f} "
                      f"| {lift_top_decile(y2, np.asarray(s)):.1f}x |")
     lines += ["", f"{y2.sum()} positives make every interval wide; differences of a few AUC points between the learned models are noise.",
-              "The original ChainScore R-squared of 0.45 measured how well a forest recovers its own hand-made score; "
-              "this table measures real liquidations."]
+              "Both heuristics use hand-picked weights; every scorer is tested against real liquidations."]
 
     # serving model: logistic regression refit on train + test windows (no labels beyond data end are used)
     lr = LogisticRegression(C=0.3, class_weight="balanced", max_iter=2000)

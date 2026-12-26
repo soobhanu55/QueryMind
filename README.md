@@ -37,7 +37,7 @@ small model I could test**: on the original 74 questions it scored 93.2% with 1 
 were built on; on 35 new ones the rules score 60.0%, the small model 51.4%, and routing at best matches the rules. Whether a
 stronger model (Groq's Llama 3.3 70B) makes routing pay is unmeasured. Details and caveats: [`docs/routing_eval.md`](docs/routing_eval.md).
 
-## Wallet risk (absorbs the former ChainScore and WalletGuard repos)
+## Wallet risk
 
 A second domain next to the sales schema: **Aave V2 wallets on Polygon**. `ml/wallet_features.py` turns 100,000 real
 transactions into point-in-time features per borrower (only transactions before a cutoff), and
@@ -47,16 +47,15 @@ July onward; 1,247 borrowers, 36 liquidated, 2.9% base rate). Results (`docs/wal
 | Scorer | ROC-AUC (95% CI) |
 |---|---|
 | random | 0.52 (0.42 to 0.63) |
-| ChainScore's heuristic score (on USD values) | 0.55 (0.45 to 0.65) |
-| WalletGuard-style heuristic | 0.53 (0.45 to 0.62) |
+| activity-based hand-weighted score (on USD values) | 0.55 (0.45 to 0.65) |
+| utilisation-based hand-weighted score | 0.53 (0.45 to 0.62) |
 | "was liquidated before" rule | 0.70 (0.59 to 0.81) |
 | logistic regression (served) | 0.71 (0.62 to 0.80) |
 | random forest | 0.79 (0.70 to 0.87) |
 
-The two original hand-weighted scores are no better than chance at predicting liquidations. The old ChainScore
-R-squared of 0.45 measured how well a forest recovers its own hand-made score, which is circular. With 36 positives
+The two hand-weighted scores are no better than chance at predicting liquidations. With 36 positives
 the intervals overlap, so "forest beats logistic" is not established; the logistic model is served because it needs no
-ML runtime. Data: the 91 MB Aave file linked from the old ChainScore README (third-party, not committed).
+ML runtime. Data: a [91 MB Aave transactions file](https://drive.google.com/file/d/19ZsPaQAAKVKKXgswXRl534YoSYCqWkbw/view?usp=sharing) (third-party, not committed).
 
 - **Postgres:** `wallets` table (1,625 borrowers, features + `risk_score` + `risk_band`), loaded by `db/seed.py`; ask in plain English ("how many wallets are in the high risk band?", "top 5 wallets by borrowed amount").
 - **`POST /score`:** features in, risk score 0-1000, band and probability out. Pure-Python serving of an exported logistic model (`app/risk/model.json`); validated inputs; relative risk, not a calibrated default rate.

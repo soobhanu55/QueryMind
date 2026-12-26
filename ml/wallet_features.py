@@ -74,9 +74,9 @@ def liquidated_between(tx: pd.DataFrame, start: pd.Timestamp, end: pd.Timestamp 
 
 
 def heuristic_score(f: pd.DataFrame) -> pd.Series:
-    """ChainScore's scoring idea on dollar values (higher = safer): rewards deposits, repayments and activity,
-    penalises borrowing and past liquidations. The original used raw token units, so a 18-decimal token swamped
-    everything; USD values make the terms comparable. Weights are the original's, not tuned."""
+    """Hand-weighted score on dollar values (higher = safer): rewards deposits, repayments and activity,
+    penalises borrowing and past liquidations. USD values make the terms comparable; in raw token units an
+    18-decimal token would swamp everything. Weights are hand-picked, not tuned."""
     raw = (0.2 * f["deposit_usd"] + 0.2 * f["repay_usd"] - 0.3 * f["borrow_usd"]
            - 50 * f["prior_liquidations"] + 2 * f["active_days"])
     return 1000 * (raw - raw.min()) / (raw.max() - raw.min())
