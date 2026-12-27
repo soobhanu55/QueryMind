@@ -71,7 +71,7 @@ NL question → schema-aware retrieval → SQL generation (LLM or offline mock)
 
 Guardrail is a hand-written rules engine, not an LLM-in-the-loop (NeMo etc.) — it has to add near-zero latency, and an LLM rail can't hit that. `LLM_PROVIDER=mock` (default) runs a $0 offline parser so every benchmark number above is reproducible without an API key; switch to `anthropic` or `gemini` for the real LLM path.
 
-**Known gap:** the live demo's query execution currently fails — the free-tier Supabase Postgres it points at is asleep (auto-pauses on inactivity). Guardrail and SQL generation both run for real; only execution is affected, and it's surfaced to the user as-is rather than hidden.
+**The live demo** uses the offline rule-based parser (`mock`), not a language model, and the bundled sample data. The guardrail and the query run for real.
 
 ## Run it
 

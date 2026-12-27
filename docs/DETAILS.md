@@ -4,7 +4,7 @@ A production-style service that turns natural-language analytics questions into
 guardrailed, read-only SQL against Postgres, executes it safely, and returns
 results plus a natural-language summary.
 
-The pipeline runs for real (guardrail passes, `gemini` generates SQL), but the query execution itself fails with a real, disclosed infrastructure error: the hosted free-tier Supabase Postgres instance this deployment points at (`postgres.fvyqlrqvmydmteqiudlf`) is unreachable — consistent with Supabase's free tier auto-pausing a project after a period of inactivity. The error is surfaced to the user as-is rather than hidden or faked; reviving it just needs the Supabase project un-paused and doesn't require any code change.
+The live demo runs the whole pipeline on bundled sample data in an in-memory SQLite database, with the offline rule-based parser (`mock`) instead of a language model. The guardrail and the query run for real.
 
 ```
 NL question
